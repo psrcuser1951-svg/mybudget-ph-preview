@@ -1,0 +1,6 @@
+const CACHE='mybudget-ph-preview-shell-v04a';
+const ROOT=new URL('./',self.location.href).href;
+const SHELL=new URL('index.html',ROOT).href;
+self.addEventListener('install',event=>{event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(['index.html','manifest.webmanifest','icon.svg'].map(x=>new Request(new URL(x,ROOT),{cache:'reload'})));await self.skipWaiting();})());});
+self.addEventListener('activate',event=>{event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('mybudget-ph-preview-shell-')&&key!==CACHE)await caches.delete(key);await self.clients.claim();})());});
+self.addEventListener('fetch',event=>{const r=event.request;const u=new URL(r.url);if(r.method!=='GET'||!r.url.startsWith(ROOT))return;if(r.mode==='navigate'&&(u.pathname===new URL(ROOT).pathname||u.pathname===new URL(SHELL).pathname)){event.respondWith((async()=>{try{const response=await fetch(r);if(response.ok)return response;}catch(e){}return (await caches.open(CACHE)).match(SHELL);})());}else if(['manifest.webmanifest','icon.svg'].some(x=>u.href===new URL(x,ROOT).href)){event.respondWith((async()=> (await (await caches.open(CACHE)).match(r))||fetch(r))());}});
